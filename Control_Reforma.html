@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de la reforma</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f5f2ed; --panel:#fffefc; --ink:#22201d; --muted:#7a716a; --line:#e7e1d8;
+    --accent:#b3542b; --accent-soft:#f7e8df;
+    --teal:#0f766e; --teal-soft:#e2f1ee;
+    --amber:#b45309; --amber-soft:#fdf2dd;
+    --green:#15803d; --green-soft:#e6f4ea;
+    --red:#b3261e; --red-soft:#fbe7e5;
+    --shadow:0 1px 2px rgba(35,30,25,.05), 0 10px 26px -20px rgba(35,30,25,.45);
+    --radius:14px;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  h1,h2,h3{margin:0;letter-spacing:-.015em}
+  .num,.money{text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ---------- barra superior ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    padding:12px clamp(14px,3vw,32px);background:rgba(245,242,237,.9);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand .logo{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;
+    background:linear-gradient(160deg,#c9622f,#8f3f1e);color:#fff;box-shadow:0 6px 14px -8px #8f3f1e;
+  }
+  .brand h1{font-size:18px}
+  .brand p{margin:1px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;
+    cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{background:#faf7f3;border-color:#d9d1c6}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#a04a25}
+  .btn.ghost{background:transparent}
+  .btn.icon{width:36px;padding:0;justify-content:center;font-size:15px}
+
+  /* ---------- estructura ---------- */
+  main{padding:clamp(16px,2.4vw,28px) clamp(14px,3vw,32px) 60px;max-width:1560px;margin:0 auto;display:grid;gap:18px}
+
+  .kpis{display:grid;gap:16px}
+  .kpi-group{display:grid;gap:7px;min-width:0}
+  .kpi-title{
+    display:flex;align-items:center;gap:8px;margin:0;font-size:11px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:#9a8f85;padding:0 2px;
+  }
+  .kpi-title::before{content:"";width:16px;height:3px;border-radius:2px;background:#d9b7a2}
+  .kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px 15px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;
+  }
+  .card .label{
+    font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .card .big{font-size:clamp(20px,2.1vw,26px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+  .card .hint{font-size:12px;color:var(--muted)}
+  .card.warn .big{color:var(--amber)}
+  .card.ok .big{color:var(--green)}
+  .card.bad .big{color:var(--red)}
+  .card.accent{background:linear-gradient(180deg,#fff8f4,#fffefc);border-color:#efd9cd}
+
+  .money-input{
+    width:100%;border:1px dashed #e2cdbd;background:#fffaf6;font:inherit;font-weight:700;font-size:22px;letter-spacing:-.02em;
+    color:inherit;padding:3px 8px;border-radius:9px;min-width:0;transition:.15s;
+  }
+  .money-input:hover{border-color:#cfae97;background:#fff6ef}
+  .money-input:focus{outline:2px solid var(--accent);outline-offset:1px;background:#fff;border-style:solid;border-color:var(--accent)}
+  .edit-badge{
+    font-size:10px;color:#b07d5e;background:#f7e8df;border-radius:6px;padding:1px 5px;font-weight:600;line-height:1.4;
+  }
+  .mini-input{
+    border:0;background:transparent;font:inherit;font-size:12px;color:var(--muted);padding:1px 0;border-radius:5px;
+    max-width:110px;
+  }
+  .mini-input:focus{outline:1px solid var(--line);background:#fff;color:var(--ink)}
+
+  .bar-stack{display:flex;height:9px;border-radius:99px;background:#ece6de;overflow:hidden;margin-top:9px;gap:1px}
+  .bar-stack span{display:block;height:100%;transition:width .35s}
+  .bs-pag{background:#4aa877}
+  .bs-pend{background:#e3ab52}
+  .bs-free{background:transparent}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .panel > header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fffefc,#fdfbf8);
+  }
+  .panel h2{font-size:14.5px}
+  .panel .sub{font-size:12px;color:var(--muted)}
+  .panel .body{padding:14px 16px}
+  .split{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+  @media (max-width:1080px){.split{grid-template-columns:1fr}}
+
+  /* ---------- filtros ---------- */
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .search{position:relative;flex:1 1 220px;min-width:170px}
+  .search input{
+    width:100%;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;font-size:13.5px;
+    padding:0 12px 0 32px;color:var(--ink);
+  }
+  .search input:focus{outline:2px solid #e5cdbf;border-color:#d8b9a6}
+  .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.45}
+  select.ctl,input.ctl{
+    height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;font-size:13.5px;
+    padding:0 9px;color:var(--ink);max-width:100%;
+  }
+  select.ctl:focus,input.ctl:focus{outline:2px solid #e5cdbf;border-color:#d8b9a6}
+  .seg{display:inline-flex;background:#eee8e0;border-radius:9px;padding:3px;gap:2px}
+  .seg button{
+    border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:#6b625b;
+    padding:5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  }
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.09)}
+
+  /* ---------- tabla ---------- */
+  .table-wrap{overflow:auto;max-height:min(68vh,760px);scrollbar-gutter:stable}
+  .arch-wrap{overflow-x:auto}
+  .arch-table{min-width:640px}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+  .table-wrap > table{min-width:1160px}
+  thead th{
+    position:sticky;top:0;z-index:2;background:#faf7f2;border-bottom:1px solid var(--line);
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650;
+    padding:9px 8px;text-align:left;white-space:nowrap;
+  }
+  thead th.num{text-align:right}
+  tbody td{border-bottom:1px solid #f0ebe4;padding:2px 4px;vertical-align:middle}
+  tbody tr:hover{background:#fdfaf6}
+  tbody tr.row-pendiente{background:linear-gradient(90deg,#fdf5e8,#fffefc 55%)}
+  tbody tr.row-pendiente:hover{background:#fbf1e0}
+  tbody tr.row-parcial{background:linear-gradient(90deg,#fbf3ec,#fffefc 55%)}
+  tbody td input, tbody td select{
+    width:100%;border:1px solid transparent;background:transparent;font:inherit;font-size:13.5px;color:inherit;
+    padding:7px 6px;border-radius:7px;min-width:0;
+  }
+  tbody td input:hover{border-color:#eee5da}
+  tbody td input:focus{border-color:#d8b9a6;background:#fff;outline:2px solid #f1e0d4}
+  tbody td.num input{text-align:right;font-variant-numeric:tabular-nums}
+  td.c-concepto{min-width:226px}
+  td.c-cat{min-width:136px}
+  td.c-fecha{width:136px}
+  td.c-metodo{width:146px}
+  td.c-metodo input{min-width:122px}
+  td.c-cat input{min-width:112px}
+  td.c-ref{width:104px}
+  td.c-notas{min-width:150px}
+  td.c-estado{width:104px}
+  tbody td:last-child{padding-right:14px}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;
+    white-space:nowrap;
+  }
+  .chip::before{content:"";width:6px;height:6px;border-radius:99px;background:currentColor}
+  .chip.pagado{color:var(--green);background:var(--green-soft)}
+  .chip.pendiente{color:var(--amber);background:var(--amber-soft)}
+  .chip.parcial{color:var(--accent);background:var(--accent-soft)}
+  .del{
+    width:26px;height:26px;border-radius:7px;border:0;background:transparent;color:#b3a79c;cursor:pointer;
+    display:grid;place-items:center;font-size:15px;line-height:1;
+  }
+  .del:hover{background:var(--red-soft);color:var(--red)}
+  tfoot td{
+    position:sticky;bottom:0;background:#faf7f2;border-top:1px solid var(--line);font-weight:700;
+    padding:9px 8px;font-size:13px;
+  }
+  tfoot td.num{text-align:right}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted);font-size:13.5px}
+
+  /* ---------- categorías ---------- */
+  .cat-row td{padding:9px 8px;border-bottom:1px solid #f2ede6;font-size:13px}
+  .cat-row{cursor:pointer}
+  .cat-row:hover td{background:#fdfaf6}
+  .cat-row.active td{background:var(--accent-soft)}
+  .cat-name{font-weight:600}
+  .stack{display:flex;height:8px;border-radius:99px;background:#efe9e1;overflow:hidden;min-width:80px}
+  .stack .paid{background:#2f8f5b}
+  .stack .pend{background:#e0a03c}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+  .legend .p{background:#2f8f5b}
+  .legend .d{background:#e0a03c}
+
+  /* ---------- gráfico meses ---------- */
+  .chart{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding:8px 2px 0;min-height:210px}
+  .col{flex:1 0 42px;max-width:90px;display:grid;grid-template-rows:auto auto 18px;gap:4px;justify-items:center}
+  .col .val{font-size:11px;color:var(--muted);white-space:nowrap}
+  .track{width:100%;height:140px;display:flex;align-items:flex-end;background:linear-gradient(180deg,transparent,#faf6f1);border-radius:8px}
+  .bar{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#d0703f,#a94f27);min-height:3px}
+  .col .lbl{font-size:11px;color:var(--muted);text-transform:capitalize;white-space:nowrap}
+
+  /* ---------- notas ---------- */
+  textarea#notas{
+    width:100%;min-height:132px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+    font:inherit;font-size:13.5px;line-height:1.6;background:#fff;color:var(--ink);
+  }
+  textarea#notas:focus{outline:2px solid #e5cdbf;border-color:#d8b9a6}
+
+  .footnote{font-size:12px;color:var(--muted);text-align:center;padding:0 10px}
+
+  /* ---------- arquitecto / avisos ---------- */
+  .banner{
+    display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;
+    background:linear-gradient(90deg,#f7e8df,#fdf6f1);border:1px solid #efd9cd;border-radius:12px;
+    padding:10px 14px;font-size:13px;color:#7d4222;
+  }
+  .banner strong{font-weight:650}
+  .banner a{color:#a04a25;font-weight:600;text-decoration:none;white-space:nowrap}
+  .banner a:hover{text-decoration:underline}
+  .banner.hide{display:none}
+  .tag{
+    display:inline-block;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;
+    background:#f0e5db;color:#8a6a55;border-radius:6px;padding:2px 7px;vertical-align:2px;margin-left:6px;
+  }
+  .switch{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+  .switch input{
+    -webkit-appearance:none;appearance:none;width:38px;height:22px;border-radius:99px;background:#ddd5cb;
+    position:relative;cursor:pointer;transition:.2s;flex:none;margin:0;
+  }
+  .switch input::after{
+    content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:99px;background:#fff;
+    transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .switch input:checked{background:#2f8f5b}
+  .switch input:checked::after{left:19px}
+  .switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .arch-table th, .arch-table td{padding:6px 8px}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#2b2724;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;
+    box-shadow:0 10px 30px -12px rgba(0,0,0,.5);transition:.25s;z-index:99;max-width:90vw;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .saved{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .saved i{width:7px;height:7px;border-radius:99px;background:#2f8f5b;display:inline-block}
+
+  @media (max-width:900px){
+    .c-metodo,.c-ref,.c-estado{display:none}
+    .table-wrap{max-height:none}
+    .brand p{max-width:52vw}
+    .split{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    .actions .btn span.t{display:none}
+    .actions{gap:6px}
+    .btn{padding:0 10px}
+    .brand h1{font-size:16.5px}
+  }
+
+  /* ---------- colores de importes ---------- */
+  .c-pres input{color:#2f6e8f}
+  .c-pag input{color:#1f7a4d;font-weight:600}
+  .c-pend input{color:#a35a08;font-weight:600}
+  thead th.c-pres{background:#e6f0f7;color:#245c78}
+  thead th.c-pag{background:#e3f4ea;color:#116b41}
+  thead th.c-pend{background:#fdeccb;color:#8a4300}
+  tbody td input::placeholder{color:#c6bcb1;font-weight:400}
+
+  /* importes con fondo: se ven de un vistazo */
+  td.c-pag.on{background:#e3f4ea}
+  td.c-pend.on{background:#fdeccb}
+  td.c-pres.on{background:#e6f0f7}
+  td.c-pag.on input{color:#116b41;font-weight:700}
+  td.c-pend.on input{color:#8a4300;font-weight:700}
+  td.c-pres.on input{color:#245c78;font-weight:700}
+  tbody tr.row-pendiente td:first-child{box-shadow:inset 3px 0 0 #dd9a2b}
+  tbody tr.row-parcial td:first-child{box-shadow:inset 3px 0 0 #c9622f}
+
+  .t-pag{color:#116b41;font-weight:700}
+  .t-pend{color:#8a4300;font-weight:700}
+  .cat-table td:nth-child(2){color:#116b41;font-weight:600}
+  .cat-table td:nth-child(3){color:#8a4300;font-weight:600}
+  #budgetInput{color:#245c78}
+  #cardPagado{background:#eef8f2;border-color:#c9e6d6}
+  #cardPendiente{background:#fdf4e3;border-color:#f2ddba}
+  #cardPendiente.bad{background:#fdecea;border-color:#f3c9c3}
+  #cardPresupuesto{background:#eef4f9;border-color:#d3e3ee}
+  #cardDisponible{background:linear-gradient(180deg,#eef8f2,#f8fcfa);border-color:#b9e2ca}
+  #cardDisponible.bad{background:#fdecea;border-color:#f3c9c3}
+  #cardDisponible .big{font-size:clamp(24px,2.4vw,30px)}
+  .card.ok .big{color:#116b41}
+  .card.pend .big{color:#8a4300}
+  .card.ok .big,.card.pend .big,.card.bad .big{font-weight:800}
+
+  /* leyenda de colores */
+  .legend-colors{display:inline-flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin-left:auto}
+  .legend-colors span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .legend-colors i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .legend-colors .lg-p{background:#b9e2ca}
+  .legend-colors .lg-d{background:#f7d492}
+  .legend-colors .lg-s{background:#bcd8e8}
+
+  /* ---------- navegación rápida ---------- */
+  .quicknav{display:flex;gap:8px;flex-wrap:wrap}
+  .quicknav a{
+    display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:99px;border:1px solid var(--line);
+    background:var(--panel);color:#5f574f;font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap;
+    transition:.15s;
+  }
+  .quicknav a:hover{border-color:#d9b7a2;color:var(--accent);background:#fff8f4}
+  #obraPanel,#matPanel,#tanchePanel,#resumen,#arqPanel,#notasPanel{scroll-margin-top:86px}
+
+  /* ---------- listado móvil (solo visible en pantallas pequeñas) ---------- */
+  .m-list{display:none}
+  .mi{
+    position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;display:grid;gap:3px;
+  }
+  .mi.mi-pendiente{background:linear-gradient(180deg,#fdf5e8,#fffefc);border-color:#f0dcc0}
+  .mi.mi-parcial{background:linear-gradient(180deg,#fbf3ec,#fffefc);border-color:#efdccc}
+  .mi-title{font-weight:650;font-size:15px;line-height:1.3;padding-right:42px;cursor:pointer}
+  .mi-untitled{color:var(--muted);font-weight:500}
+  .mi-meta{display:flex;flex-wrap:wrap;gap:0 8px;font-size:11.5px;color:var(--muted)}
+  .mi-meta span:not(:last-child)::after{content:"·";margin-left:8px;color:#c9beb3}
+  .mi-amounts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);margin-top:2px}
+  .mi-amounts b{font-size:14px;font-weight:750}
+  .mi-amounts .paid{background:#dff3e7;color:#0d5c37;border:1px solid #b9e2ca;border-radius:8px;padding:3px 9px}
+  .mi-amounts .pend{background:#fdeac4;color:#7d3d00;border:1px solid #f3c97a;border-radius:8px;padding:3px 9px}
+  .mi-amounts .paid b{color:#0d5c37}
+  .mi-amounts .pend b{color:#7d3d00}
+  .mi-amounts .chip{margin-left:auto}
+  .mi-note{
+    font-size:12px;color:var(--muted);line-height:1.45;margin-top:1px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .mi-edit{
+    position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:#8a7666;font-size:15px;display:grid;place-items:center;cursor:pointer;
+  }
+  .mi-edit:active{background:var(--accent-soft);color:var(--accent)}
+  .mi.editing{border-color:#d9bda9;box-shadow:0 0 0 3px #f7e8df;background:var(--panel)}
+  .mi-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .mi-form label{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .mi-form label > span{
+    font-size:9.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-left:2px;
+  }
+  .mi-form label.full{grid-column:1/-1}
+  .mi-form input{
+    width:100%;min-width:0;font-size:16px;padding:8px 9px;border:1px solid #efe7dd;border-radius:8px;
+    background:#fff;color:var(--ink);font-family:inherit;
+  }
+  .mi-form input:focus{outline:2px solid #e5cdbf;border-color:#d8b9a6}
+  .mi-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  .mi-empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* ---------- tabla de materiales ---------- */
+  .mat-wrap{max-height:none}
+  .mat-wrap > table{min-width:860px}
+  .mat-table th{padding:8px}
+  .mat-table td{padding:2px 4px}
+  .mat-table td input{padding:6px}
+  .mat-table td.c-concepto{min-width:250px}
+  .mat-table td.c-notas{min-width:170px}
+
+  /* ---------- móvil ---------- */
+  @media (max-width:760px){
+    main{padding:14px 12px 44px;gap:14px}
+    .topbar{padding:10px 12px;gap:10px}
+    .brand .logo{width:34px;height:34px;font-size:17px}
+    .brand p{max-width:70vw}
+
+    .kpis{gap:9px;grid-template-columns:1fr 1fr}
+    .kpi-group,.kpi-row{display:contents}
+    .kpi-title{display:none}
+    .card{padding:12px 13px;border-radius:12px}
+    .card .big{font-size:20px}
+    .money-input{font-size:19px;padding:2px 6px}
+    .label{font-size:10px}
+
+    .panel > header{padding:12px 13px}
+    .toolbar{padding:10px 12px;gap:7px}
+    .search{flex:1 1 100%}
+    .search input{height:38px}
+    #fCat,#sort{flex:1 1 42%;height:38px}
+    .seg{flex:1 1 100%;justify-content:space-between}
+    .seg button{flex:1}
+    #btnAdd{width:100%}
+    .quicknav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .quicknav::-webkit-scrollbar{display:none}
+    .legend-colors{display:none}
+    .saved .st{display:none}
+    .saved{padding:0 2px}
+
+    .table-wrap, .arch-wrap{display:none}
+    .m-list{display:grid;gap:8px;padding:10px;background:#f7f3ee}
+
+    .cat-table .c-total, .cat-table .c-reparto{display:none}
+    .cat-table th{font-size:9.5px;padding:8px 6px}
+    .cat-table td.cat-name, .cat-table td.num{font-size:12.5px;padding:9px 6px}
+  }
+
+  @media (max-width:430px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .card .big{font-size:18px}
+    .money-input{font-size:17.5px}
+    .brand .logo{width:32px;height:32px;font-size:16px}
+    .brand h1{font-size:15.5px}
+    .brand p{font-size:11.5px}
+  }
+
+  /* ============================================================
+     TEMA OSCURO
+     ============================================================ */
+  html[data-theme="dark"]{
+    --bg:#14161a; --panel:#1d2025; --ink:#e9e5df; --muted:#9a938b; --line:#333840;
+    --accent:#e08a5c; --accent-soft:#3b2519;
+    --amber:#eeb268; --amber-soft:#3a2a14;
+    --green:#6cc78f; --green-soft:#17301f;
+    --red:#f09a92; --red-soft:#3a1d1b;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px -22px rgba(0,0,0,.9);
+    color-scheme:dark;
+  }
+  html[data-theme="dark"] .topbar{background:rgba(20,22,26,.92);border-bottom-color:var(--line)}
+  html[data-theme="dark"] .btn{background:#23272d;border-color:#3a4048;color:var(--ink)}
+  html[data-theme="dark"] .btn:hover{background:#2a2f36;border-color:#4a525c}
+  html[data-theme="dark"] .btn.primary{background:#c9622f;border-color:#c9622f;color:#fff}
+  html[data-theme="dark"] .btn.primary:hover{background:#d4713d}
+  html[data-theme="dark"] .card{background:var(--panel);border-color:var(--line)}
+  html[data-theme="dark"] .card.accent{background:linear-gradient(180deg,#2a211c,#1d2025);border-color:#3a2a20}
+  html[data-theme="dark"] .money-input{background:#191d22;border-color:#3d444c;color:var(--ink)}
+  html[data-theme="dark"] .money-input:hover{background:#1e2329;border-color:#4a525c}
+  html[data-theme="dark"] .money-input:focus{background:#12151a;border-color:var(--accent)}
+  html[data-theme="dark"] .edit-badge{background:#33251d;color:#e0a483}
+  html[data-theme="dark"] .panel > header{background:linear-gradient(180deg,#20242a,#1d2025);border-bottom-color:var(--line)}
+  html[data-theme="dark"] .toolbar{border-bottom-color:var(--line)}
+  html[data-theme="dark"] .search input,
+  html[data-theme="dark"] select.ctl,
+  html[data-theme="dark"] input.ctl,
+  html[data-theme="dark"] #notas,
+  html[data-theme="dark"] .mi-form input{background:#14161a;border-color:#3a4048;color:var(--ink)}
+  html[data-theme="dark"] .search input:focus,
+  html[data-theme="dark"] select.ctl:focus,
+  html[data-theme="dark"] #notas:focus,
+  html[data-theme="dark"] .mi-form input:focus{outline-color:#5a3a28;border-color:var(--accent)}
+  html[data-theme="dark"] tbody td input::placeholder{color:#6b6d74}
+  html[data-theme="dark"] .seg{background:#262a30}
+  html[data-theme="dark"] .seg button{color:#a39a91}
+  html[data-theme="dark"] .seg button.on{background:#3a3f47;color:#fff;box-shadow:none}
+  html[data-theme="dark"] thead th{background:#23272d;color:#9a938b;border-bottom-color:var(--line)}
+  html[data-theme="dark"] tbody td{border-bottom-color:#2a2f36}
+  html[data-theme="dark"] tbody tr:hover{background:#20242a}
+  html[data-theme="dark"] tbody tr.row-pendiente{background:linear-gradient(90deg,#2c2519,#1d2025 60%)}
+  html[data-theme="dark"] tbody tr.row-pendiente:hover{background:#302819}
+  html[data-theme="dark"] tbody tr.row-parcial{background:linear-gradient(90deg,#2b2420,#1d2025 60%)}
+  html[data-theme="dark"] tbody td input:hover{border-color:#3d444c}
+  html[data-theme="dark"] tbody td input:focus{background:#0d0f12;border-color:var(--accent);outline-color:#5a3a28}
+  html[data-theme="dark"] tfoot td{background:#23272d;border-top-color:var(--line)}
+  html[data-theme="dark"] .cat-row td{border-bottom-color:#2a2f36}
+  html[data-theme="dark"] .cat-row:hover td{background:#20242a}
+  html[data-theme="dark"] .cat-row.active td{background:#3b2519}
+  html[data-theme="dark"] .stack{background:#2c3138}
+  html[data-theme="dark"] .chart .track{background:linear-gradient(180deg,transparent,#1a1d21)}
+  html[data-theme="dark"] .banner{background:linear-gradient(90deg,#33241b,#241d19);border-color:#4a3226;color:#f0c4a6}
+  html[data-theme="dark"] .banner a{color:#f0a97f}
+  html[data-theme="dark"] .tag{background:#332a22;color:#c3a894}
+  html[data-theme="dark"] .switch input{background:#3a4048}
+  html[data-theme="dark"] .switch input::after{background:#e9e5df}
+  html[data-theme="dark"] .switch input:checked{background:#2f8f5b}
+  html[data-theme="dark"] .quicknav a{background:var(--panel);border-color:var(--line);color:#b8b0a7}
+  html[data-theme="dark"] .quicknav a:hover{background:#2a211c;border-color:#5a3a28;color:#f0a97f}
+  html[data-theme="dark"] .m-list{background:#171a1e}
+  html[data-theme="dark"] .mi.mi-pendiente{background:linear-gradient(180deg,#2c2519,#1d2025);border-color:#4a3a22}
+  html[data-theme="dark"] .mi.mi-parcial{background:linear-gradient(180deg,#2b2420,#1d2025);border-color:#453227}
+  html[data-theme="dark"] .mi-edit{background:#23272d;border-color:var(--line);color:#c3b6a9}
+  html[data-theme="dark"] .mi.editing{border-color:#5a4a3c;box-shadow:0 0 0 3px #2e2620}
+  html[data-theme="dark"] .mi-form label > span{color:var(--muted)}
+  html[data-theme="dark"] .c-pag input{color:#6cc78f}
+  html[data-theme="dark"] .c-pend input{color:#eeb268}
+  html[data-theme="dark"] .c-pres input{color:#79b4d4}
+  html[data-theme="dark"] td.c-pag.on{background:#1c3527}
+  html[data-theme="dark"] td.c-pend.on{background:#3a2c16}
+  html[data-theme="dark"] td.c-pres.on{background:#1b2c38}
+  html[data-theme="dark"] td.c-pag.on input{color:#8fe0b1}
+  html[data-theme="dark"] td.c-pend.on input{color:#f5c884}
+  html[data-theme="dark"] td.c-pres.on input{color:#9ccce6}
+  html[data-theme="dark"] thead th.c-pag{background:#1c3527;color:#8fe0b1}
+  html[data-theme="dark"] thead th.c-pend{background:#3a2c16;color:#f5c884}
+  html[data-theme="dark"] thead th.c-pres{background:#1b2c38;color:#9ccce6}
+  html[data-theme="dark"] tbody tr.row-pendiente td:first-child{box-shadow:inset 3px 0 0 #b07a24}
+  html[data-theme="dark"] tbody tr.row-parcial td:first-child{box-shadow:inset 3px 0 0 #b3542b}
+  html[data-theme="dark"] .t-pag{color:#7fd3a3}
+  html[data-theme="dark"] .t-pend{color:#eeb268}
+  html[data-theme="dark"] .cat-table td:nth-child(2){color:#7fd3a3}
+  html[data-theme="dark"] .cat-table td:nth-child(3){color:#eeb268}
+  html[data-theme="dark"] #budgetInput{color:#9ccce6}
+  html[data-theme="dark"] #cardPagado{background:#1b2f23;border-color:#2c4a38}
+  html[data-theme="dark"] #cardPendiente{background:#3b2a0f;border-color:#5c451c}
+  html[data-theme="dark"] #cardPendiente.bad{background:#3a1d1b;border-color:#5a2b26}
+  html[data-theme="dark"] #cardPresupuesto{background:#1b2a35;border-color:#2c4353}
+  html[data-theme="dark"] #cardDisponible{background:linear-gradient(180deg,#1b2f23,#1d2025);border-color:#2f523d}
+  html[data-theme="dark"] #cardDisponible.bad{background:#3a1d1b;border-color:#5a2b26}
+  html[data-theme="dark"] .card.ok .big{color:#8fe0b1}
+  html[data-theme="dark"] .card.pend .big{color:#f5c884}
+  html[data-theme="dark"] .kpi-title{color:#8a8580}
+  html[data-theme="dark"] .kpi-title::before{background:#5a4a3c}
+  html[data-theme="dark"] .legend-colors i.lg-p{background:#2f5c42}
+  html[data-theme="dark"] .legend-colors i.lg-d{background:#7a5a22}
+  html[data-theme="dark"] .legend-colors i.lg-s{background:#2f4a5c}
+  html[data-theme="dark"] .bar-stack{background:#2c3138}
+  html[data-theme="dark"] .mi-amounts .paid{background:#1c3527;color:#8fe0b1;border-color:#2f5c42}
+  html[data-theme="dark"] .mi-amounts .pend{background:#3a2c16;color:#f5c884;border-color:#7a5a22}
+  html[data-theme="dark"] .mi-amounts .paid b{color:#8fe0b1}
+  html[data-theme="dark"] .mi-amounts .pend b{color:#f5c884}
+  html[data-theme="dark"] .chip.pagado{color:#8fe0b1;background:#1c3527}
+  html[data-theme="dark"] .chip.pendiente{color:#f5c884;background:#3a2c16}
+  html[data-theme="dark"] .chip.parcial{color:#f0a97f;background:#3b2519}
+  html[data-theme="dark"] .del{color:#6f7178}
+  html[data-theme="dark"] .del:hover{background:#3a1d1b;color:#f19a92}
+  html[data-theme="dark"] .arch-table tfoot tr{background:#23272d}
+  html[data-theme="dark"] #toast{background:#f0ece6;color:#15171a}
+  html[data-theme="dark"] .btn.icon{background:#23272d}
+
+  @media print{
+    body{background:#fff}
+    .topbar{position:static;background:#fff;border-bottom:1px solid #ddd;padding:0 0 10px}
+    .actions,.toolbar,.seg,.del,.footnote,#toast,.quicknav{display:none!important}
+    .panel,.card{box-shadow:none;break-inside:avoid}
+    .table-wrap{max-height:none;overflow:visible}
+    .m-list{display:none!important}
+    thead th{position:static;background:#f5f5f5}
+    tbody td input,tbody td select{border:0;background:none}
+    tfoot td{position:static}
+    .kpis{grid-template-columns:1fr}
+    .kpi-row{grid-template-columns:repeat(3,1fr)}
+    .kpi-title{display:flex}
+    .split{grid-template-columns:1fr 1fr}
+    html[data-theme="dark"]{--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#ddd}
+    html[data-theme="dark"] body{background:#fff;color:#111}
+    html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .panel > header,
+    html[data-theme="dark"] thead th,html[data-theme="dark"] tfoot td,html[data-theme="dark"] .mi,
+    html[data-theme="dark"] .topbar,html[data-theme="dark"] .card.accent,html[data-theme="dark"] #cardDisponible{
+      background:#fff!important;color:#111!important;
+    }
+    html[data-theme="dark"] td.c-pag.on,html[data-theme="dark"] td.c-pend.on,html[data-theme="dark"] td.c-pres.on,
+    html[data-theme="dark"] thead th.c-pag,html[data-theme="dark"] thead th.c-pend,html[data-theme="dark"] thead th.c-pres{
+      background:#f5f5f5!important;
+    }
+    html[data-theme="dark"] tbody td input{color:#111!important;background:transparent!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🔨</div>
+    <div>
+      <h1>Control de la reforma</h1>
+      <p id="brandSub">Cargando…</p>
+    </div>
+  </div>
+  <div class="actions">
+    <span class="saved" id="savedAt" title="Guardado automático"><i></i><span class="st">Guardado</span></span>
+    <button class="btn icon" id="btnTheme" title="Cambiar a tema claro" aria-label="Cambiar tema">☀️</button>
+    <button class="btn" id="btnExport" title="Descargar copia de seguridad en JSON">⤓ <span class="t">Copia</span> JSON</button>
+    <button class="btn" id="btnImport" title="Cargar una copia JSON">⤒ <span class="t">Cargar</span> JSON</button>
+    <button class="btn" id="btnCsv" title="Exportar a CSV para Excel">CSV</button>
+    <button class="btn" id="btnPrint" title="Imprimir o guardar como PDF">Imprimir</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== INDICADORES ===== -->
+  <section class="kpis">
+
+    <div class="kpi-group">
+      <h2 class="kpi-title">Tu dinero</h2>
+      <div class="kpi-row">
+
+        <article class="card accent">
+          <div class="label">En el banco <span class="edit-badge" title="Toca el importe para cambiarlo">✎</span></div>
+          <div class="big"><input class="money-input" id="bankInput" inputmode="decimal" aria-label="Dinero en el banco"></div>
+          <div class="hint" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            Saldo del <input type="date" class="mini-input" id="bankDate" aria-label="Fecha del saldo">
+          </div>
+        </article>
+
+        <article class="card" id="cardPendiente">
+          <div class="label">Pendiente de pago</div>
+          <div class="big" id="kPendiente">—</div>
+          <div class="hint" id="hPendiente">&nbsp;</div>
+        </article>
+
+        <article class="card" id="cardDisponible">
+          <div class="label">Puedes gastar aún</div>
+          <div class="big" id="kDisponible">—</div>
+          <div class="hint" id="hDisponible">Banco − pendiente</div>
+        </article>
+
+      </div>
+    </div>
+
+    <div class="kpi-group">
+      <h2 class="kpi-title">La obra</h2>
+      <div class="kpi-row">
+
+        <article class="card ok" id="cardPagado">
+          <div class="label">Ya pagado</div>
+          <div class="big" id="kPagado">—</div>
+          <div class="hint" id="hPagado">&nbsp;</div>
+        </article>
+
+        <article class="card" id="cardPresupuesto">
+          <div class="label">Presupuesto <span class="edit-badge" title="Puedes cambiarlo">✎</span></div>
+          <div class="big"><input class="money-input" id="budgetInput" inputmode="decimal" aria-label="Presupuesto de la obra"></div>
+          <div class="bar-stack" title="Verde: pagado · Ámbar: pendiente · Gris: libre">
+            <span class="bs-pag" id="bsPag"></span><span class="bs-pend" id="bsPend"></span><span class="bs-free" id="bsFree"></span>
+          </div>
+          <div class="hint" id="progTxt">&nbsp;</div>
+        </article>
+
+        <article class="card" id="cardMargen">
+          <div class="label">Margen</div>
+          <div class="big" id="kMargen">—</div>
+          <div class="hint" id="hMargen">Presupuesto − coste previsto</div>
+        </article>
+
+      </div>
+    </div>
+
+  </section>
+
+  <div class="banner" id="arqBanner">
+    <span><strong>Arquitecto:</strong> <span id="arqBannerAmount">—</span> se controla aparte y no se suma a los totales.</span>
+    <a href="#arqPanel">Ver al final ↓</a>
+  </div>
+
+  <nav class="quicknav" aria-label="Ir a una sección">
+    <a href="#obraPanel">Partidas</a>
+    <a href="#matPanel">Materiales y contenedores</a>
+    <a href="#tanchePanel">Tanche</a>
+    <a href="#resumen">Resumen</a>
+    <a href="#arqPanel">Arquitecto</a>
+    <a href="#notasPanel">Notas</a>
+  </nav>
+
+  <!-- ===== GASTOS ===== -->
+  <section class="panel" id="obraPanel">
+    <header>
+      <div>
+        <h2>Partidas de la obra</h2>
+        <div class="sub" id="countLabel">—</div>
+      </div>
+      <button class="btn primary" id="btnAdd">+ Añadir partida</button>
+    </header>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="Buscar concepto, nota, proveedor…" aria-label="Buscar">
+      </div>
+      <select class="ctl" id="fCat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+      <div class="seg" id="segEstado" role="group" aria-label="Filtrar por estado">
+        <button data-estado="todos" class="on">Todas</button>
+        <button data-estado="pendientes">Pendientes</button>
+        <button data-estado="pagados">Pagadas</button>
+      </div>
+      <select class="ctl" id="sort" aria-label="Ordenar">
+        <option value="orden">Orden original</option>
+        <option value="fecha-desc">Fecha ↓</option>
+        <option value="fecha-asc">Fecha ↑</option>
+        <option value="pagado-desc">Pagado ↓</option>
+        <option value="pendiente-desc">Pendiente ↓</option>
+        <option value="concepto">Concepto A-Z</option>
+      </select>
+      <button class="btn ghost" id="btnClear" title="Quitar filtros">Limpiar</button>
+      <div class="legend-colors">
+        <span><i class="lg-p"></i>Pagado</span>
+        <span><i class="lg-d"></i>Pendiente</span>
+        <span><i class="lg-s"></i>Presupuesto</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="c-fecha">Fecha</th>
+            <th class="c-concepto">Concepto</th>
+            <th class="c-cat">Categoría</th>
+            <th class="num c-pres">Presupuesto</th>
+            <th class="num c-pag">Pagado</th>
+            <th class="num c-pend">Pendiente</th>
+            <th class="c-metodo">Método</th>
+            <th class="c-ref">Ref.</th>
+            <th class="c-notas">Notas</th>
+            <th class="c-estado">Estado</th>
+            <th style="width:38px"></th>
+          </tr>
+        </thead>
+        <tbody id="rowsBody"></tbody>
+        <tfoot id="rowsFoot"></tfoot>
+      </table>
+    </div>
+    <div class="m-list" id="mList"></div>
+  </section>
+
+  <!-- ===== MATERIALES ===== -->
+  <section class="panel" id="matPanel">
+    <header>
+      <div>
+        <h2>Materiales y contenedores</h2>
+        <div class="sub" id="matSub">—</div>
+      </div>
+      <button class="btn" id="btnAddMat">+ Añadir material</button>
+    </header>
+    <div class="table-wrap mat-wrap">
+      <table class="mat-table">
+        <thead>
+          <tr>
+            <th class="c-fecha">Fecha</th>
+            <th class="c-concepto">Concepto</th>
+            <th class="c-cat">Categoría</th>
+            <th class="num c-pag">Pagado</th>
+            <th class="num c-pend">Pendiente</th>
+            <th class="c-metodo">Método</th>
+            <th class="c-notas">Notas</th>
+            <th style="width:38px"></th>
+          </tr>
+        </thead>
+        <tbody id="matBody"></tbody>
+        <tfoot id="matFoot"></tfoot>
+      </table>
+    </div>
+    <div class="m-list" id="mMatList"></div>
+  </section>
+
+  <!-- ===== PAGOS AL TANCHE ===== -->
+  <section class="panel" id="tanchePanel">
+    <header>
+      <div>
+        <h2>Pagos al Tanche</h2>
+        <div class="sub" id="tancheSub">—</div>
+      </div>
+      <button class="btn" id="btnAddTanche">+ Añadir pago</button>
+    </header>
+    <div class="table-wrap mat-wrap">
+      <table class="mat-table">
+        <thead>
+          <tr>
+            <th class="c-fecha">Fecha</th>
+            <th class="c-concepto">Concepto</th>
+            <th class="num c-pag">Pagado</th>
+            <th class="num c-pend">Pendiente</th>
+            <th class="c-metodo">Método</th>
+            <th class="c-notas">Notas</th>
+            <th style="width:38px"></th>
+          </tr>
+        </thead>
+        <tbody id="tancheBody"></tbody>
+        <tfoot id="tancheFoot"></tfoot>
+      </table>
+    </div>
+    <div class="m-list" id="mTancheList"></div>
+  </section>
+
+  <!-- ===== RESUMEN ===== -->
+  <div class="split" id="resumen">
+    <section class="panel">
+      <header>
+        <div>
+          <h2>Por categoría</h2>
+          <div class="sub">Clic en una categoría para filtrar la tabla</div>
+        </div>
+        <div class="legend"><span><i class="p"></i>Pagado</span><span><i class="d"></i>Pendiente</span></div>
+      </header>
+      <div class="body" style="padding:0">
+        <table class="cat-table">
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th class="num">Pagado</th>
+              <th class="num">Pendiente</th>
+              <th class="num c-total">Total</th>
+              <th class="c-reparto" style="width:26%">Reparto</th>
+            </tr>
+          </thead>
+          <tbody id="catBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header>
+        <div>
+          <h2>Pagado por mes</h2>
+          <div class="sub" id="monthSub">Evolución de los pagos</div>
+        </div>
+      </header>
+      <div class="body"><div class="chart" id="monthChart"></div></div>
+    </section>
+  </div>
+
+  <!-- ===== ARQUITECTO (APARTE) ===== -->
+  <section class="panel" id="arqPanel">
+    <header>
+      <div>
+        <h2>Arquitecto <span class="tag">aparte</span></h2>
+        <div class="sub" id="arqSub">Pagos al arquitecto, fuera del control de la obra</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <label class="switch" for="arqToggle">
+          <input type="checkbox" id="arqToggle">
+          <span>Sumar a los totales</span>
+        </label>
+        <button class="btn" id="btnAddArq">+ Añadir pago</button>
+      </div>
+    </header>
+    <div class="arch-wrap">
+      <table class="arch-table">
+        <thead>
+          <tr>
+            <th class="c-fecha">Fecha</th>
+            <th class="c-concepto">Concepto</th>
+            <th class="num c-pag">Pagado</th>
+            <th class="num c-pend">Pendiente</th>
+            <th class="c-notas">Notas</th>
+            <th style="width:38px"></th>
+          </tr>
+        </thead>
+        <tbody id="arqBody"></tbody>
+        <tfoot id="arqFoot"></tfoot>
+      </table>
+    </div>
+    <div class="m-list" id="mArqList"></div>
+  </section>
+
+  <!-- ===== NOTAS ===== -->
+  <section class="panel" id="notasPanel">
+    <header>
+      <div>
+        <h2>Notas de la obra</h2>
+        <div class="sub">Presupuestos pendientes de pedir, ideas, recordatorios…</div>
+      </div>
+    </header>
+    <div class="body">
+      <textarea id="notas" placeholder="Ej.: pedir presupuesto del pladur, revisar humedades del patio…"></textarea>
+    </div>
+  </section>
+
+  <p class="footnote">
+    Todo se guarda automáticamente en este navegador. Descarga una copia con «Copia JSON» de vez en cuando
+    y guárdala junto a este archivo para no perder los datos.
+    <br><a href="#" id="btnReset" style="color:var(--muted)">Restaurar datos originales del Excel</a>
+  </p>
+</main>
+
+<datalist id="catlist"></datalist>
+<datalist id="metolist">
+  <option value="Efectivo"></option>
+  <option value="Transferencia"></option>
+  <option value="Tarjeta"></option>
+  <option value="Bizum"></option>
+  <option value="Talón"></option>
+</datalist>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     DATOS INICIALES (extraídos de la pestaña "Gastos" del Excel)
+     ============================================================ */
+  var SEED = {"version":1,"presupuestoObra":100000,"banco":89209.48,"bancoFecha":"2026-11-29","notas":"","updatedAt":"2026-11-29T13:56:00.000Z","rows":[{"id":"r01","fecha":"","concepto":"Arquitecto Pago 1","categoria":"Arquitecto","presupuesto":0,"pagado":1887.6,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r02","fecha":"","concepto":"Arquitecto Pago 2","categoria":"Arquitecto","presupuesto":0,"pagado":1560.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r03","fecha":"","concepto":"Arquitecto Pago 3","categoria":"Arquitecto","presupuesto":0,"pagado":934.8,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r04","fecha":"2026-08-31","concepto":"Ayto ICIO","categoria":"Permisos","presupuesto":0,"pagado":954.58,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r05","fecha":"2026-08-31","concepto":"Ayto Licencia","categoria":"Permisos","presupuesto":0,"pagado":420.02,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r06","fecha":"2026-09-12","concepto":"Pago Tanche 1","categoria":"Tanche","presupuesto":0,"pagado":2000.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r07","fecha":"2026-09-12","concepto":"Pago Tanche 2","categoria":"Tanche","presupuesto":0,"pagado":2000.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r08","fecha":"2026-09-20","concepto":"Pago tanche 3","categoria":"Tanche","presupuesto":0,"pagado":2000.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r09","fecha":"2026-10-14","concepto":"Pago tanche 4","categoria":"Tanche","presupuesto":0,"pagado":1500.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r10","fecha":"2026-10-14","concepto":"Pago tanche 5","categoria":"Tanche","presupuesto":0,"pagado":2500.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r11","fecha":"2026-09-10","concepto":"Contenedor 1 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r12","fecha":"2026-09-10","concepto":"Contenedor 2 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r13","fecha":"2026-09-10","concepto":"Contenedor 3 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r14","fecha":"2026-09-10","concepto":"Contenedor 4 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r15","fecha":"2026-09-14","concepto":"Contenedor 5 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r16","fecha":"2026-09-17","concepto":"Contenedor 6 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r17","fecha":"2026-09-21","concepto":"Contenedor 7 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r18","fecha":"2026-09-28","concepto":"Contenedor 8 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":"Lo ha pagado el Tanche 190,00 €"},{"id":"r19","fecha":"2026-11-04","concepto":"Contenedor 9 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r20","fecha":"2026-11-10","concepto":"Contenedor 10 Materiales","categoria":"Contenedores","presupuesto":0,"pagado":190.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r21","fecha":"2026-09-18","concepto":"Fontanero 1","categoria":"Fontanería","presupuesto":4500.0,"pagado":2250.0,"pendiente":0,"metodo":"","ref":"","notas":"Mitad al principio 2250€, luego un cuarto 1125€ y al final el ultimo pago 1125€"},{"id":"r22","fecha":"","concepto":"Fontanero 2  (por pagar)","categoria":"Fontanería","presupuesto":0,"pagado":0,"pendiente":1125.0,"metodo":"","ref":"","notas":""},{"id":"r23","fecha":"","concepto":"Fontanero 3  (por pagar)","categoria":"Fontanería","presupuesto":0,"pagado":0,"pendiente":1125.0,"metodo":"","ref":"","notas":""},{"id":"r24","fecha":"","concepto":"Ruben estructura 1","categoria":"Estructura","presupuesto":7146.0,"pagado":2783.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":"Pago transferencia 2783€ y resto efectivo"},{"id":"r25","fecha":"2026-10-27","concepto":"Ruben estructura 2","categoria":"Estructura","presupuesto":0,"pagado":1000.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":"Pago de 1000€"},{"id":"r26","fecha":"2026-11-20","concepto":"Ruben estructura 3 (por pagar)","categoria":"Estructura","presupuesto":0,"pagado":1765.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r27","fecha":"","concepto":"Ruben estructura 4 (por pagar)","categoria":"Estructura","presupuesto":0,"pagado":0,"pendiente":1600.0,"metodo":"","ref":"","notas":""},{"id":"r28","fecha":"2026-09-22","concepto":"Electricista 1","categoria":"Electricidad","presupuesto":4525.0,"pagado":1815.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":"Pago transferencia 1815€ y resto efectivo"},{"id":"r29","fecha":"","concepto":"Electricista 2 (por pagar)","categoria":"Electricidad","presupuesto":1000.0,"pagado":0,"pendiente":2710.0,"metodo":"","ref":"","notas":"Pago transferencia 1815€ y resto efectivo"},{"id":"r30","fecha":"","concepto":"Electricista 3 (por pagar)","categoria":"Electricidad","presupuesto":1710.0,"pagado":0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r31","fecha":"2026-09-21","concepto":"Materiales 1 cano","categoria":"Materiales","presupuesto":0,"pagado":810.87,"pendiente":0,"metodo":"Efectivo","ref":"","notas":"Pagado"},{"id":"r32","fecha":"2026-09-28","concepto":"Materiales 2 cano","categoria":"Materiales","presupuesto":0,"pagado":545.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":"Pagado"},{"id":"r33","fecha":"2026-10-15","concepto":"Materiales 3 cano","categoria":"Materiales","presupuesto":0,"pagado":415.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r34","fecha":"2026-09-22","concepto":"Materiales Alambre","categoria":"Materiales","presupuesto":0,"pagado":4.9,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r35","fecha":"2026-09-23","concepto":"Materiales Ferreteria","categoria":"Materiales","presupuesto":0,"pagado":13.8,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r36","fecha":"2026-09-29","concepto":"Materiales Puerta de entrada provisional","categoria":"Materiales","presupuesto":0,"pagado":100.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r37","fecha":"2026-09-24","concepto":"Materiales Terrapilar 1","categoria":"Materiales","presupuesto":0,"pagado":53.17,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r38","fecha":"2026-10-01","concepto":"Materiales Aislante tuberias","categoria":"Materiales","presupuesto":0,"pagado":64.0,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r39","fecha":"2026-10-31","concepto":"Materiales Hormigon 1","categoria":"Materiales","presupuesto":0,"pagado":574.75,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r40","fecha":"2026-10-08","concepto":"Materiales Hormigon 1","categoria":"Materiales","presupuesto":0,"pagado":750.2,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r41","fecha":"2026-11-03","concepto":"Materiales Hormigon 2","categoria":"Materiales","presupuesto":0,"pagado":701.8,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r42","fecha":"","concepto":"Materiales Hormigon 2","categoria":"Materiales","presupuesto":0,"pagado":0,"pendiente":574.75,"metodo":"","ref":"","notas":""},{"id":"r43","fecha":"2026-10-08","concepto":"Materiales Terrapilar 2","categoria":"Materiales","presupuesto":0,"pagado":73.97,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r44","fecha":"2026-11-12","concepto":"Materiales Terrapilar 3","categoria":"Materiales","presupuesto":0,"pagado":26.9,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r45","fecha":"2026-10-08","concepto":"Materiales","categoria":"Materiales","presupuesto":0,"pagado":9.9,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r46","fecha":"2026-10-15","concepto":"Materiales autonivelante","categoria":"Materiales","presupuesto":0,"pagado":270.44,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r47","fecha":"2026-09-10","concepto":"Materiales Juego de 3 Cinceles SDS Plus","categoria":"Materiales","presupuesto":0,"pagado":14.97,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r48","fecha":"2026-10-19","concepto":"Materiales Terrapilar","categoria":"Materiales","presupuesto":0,"pagado":87.73,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r49","fecha":"2026-10-20","concepto":"Materiales","categoria":"Materiales","presupuesto":0,"pagado":12.66,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r50","fecha":"2026-10-20","concepto":"Materiales revoco","categoria":"Materiales","presupuesto":0,"pagado":189.12,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r51","fecha":"2026-10-30","concepto":"Materiales cajones revoco","categoria":"Materiales","presupuesto":0,"pagado":25.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r52","fecha":"2026-11-02","concepto":"Materiales Espuma","categoria":"Materiales","presupuesto":0,"pagado":23.85,"pendiente":0,"metodo":"Tarjeta","ref":"","notas":""},{"id":"r53","fecha":"2026-11-16","concepto":"Materiales autonivelante David","categoria":"Materiales","presupuesto":0,"pagado":1150.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r54","fecha":"2026-11-23","concepto":"Materiales Terrapilar","categoria":"Materiales","presupuesto":0,"pagado":79.85,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r55","fecha":"2026-11-24","concepto":"Materiales Terrapilar","categoria":"Materiales","presupuesto":0,"pagado":111.2,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r56","fecha":"2026-11-25","concepto":"Materiales Terrapilar","categoria":"Materiales","presupuesto":0,"pagado":59.81,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r57","fecha":"2026-11-25","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":65.98,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r58","fecha":"2026-11-26","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":278.0,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r59","fecha":"2026-11-26","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":7.28,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r60","fecha":"2026-11-26","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":182.25,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r61","fecha":"2026-11-18","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":106.88,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r62","fecha":"2026-11-19","concepto":"Materiales OBM","categoria":"Materiales","presupuesto":0,"pagado":39.65,"pendiente":0,"metodo":"","ref":"","notas":""},{"id":"r63","fecha":"2026-10-27","concepto":"Ventanas pago efectivo 1","categoria":"Ventanas","presupuesto":0,"pagado":1500.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r64","fecha":"2026-11-20","concepto":"Ventanas pago efectivo 2","categoria":"Ventanas","presupuesto":9920.98,"pagado":1320.0,"pendiente":0,"metodo":"Efectivo","ref":"","notas":""},{"id":"r65","fecha":"","concepto":"Ventanas pago transferencia 1","categoria":"Ventanas","presupuesto":0,"pagado":3550.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r66","fecha":"2026-11-20","concepto":"Ventanas pago transferencia 2","categoria":"Ventanas","presupuesto":0,"pagado":3550.0,"pendiente":0,"metodo":"Transferencia","ref":"","notas":""},{"id":"r67","fecha":"","concepto":"Ventanas Ultima ventana","categoria":"Ventanas","presupuesto":0,"pagado":0,"pendiente":1000.0,"metodo":"","ref":"","notas":""},{"id":"r68","fecha":"","concepto":"Puerta de entrada","categoria":"Puertas","presupuesto":0,"pagado":0,"pendiente":2000.0,"metodo":"","ref":"","notas":""},{"id":"r69","fecha":"","concepto":"Suelo","categoria":"Suelos","presupuesto":0,"pagado":0,"pendiente":5000.0,"metodo":"","ref":"","notas":""},{"id":"r70","fecha":"","concepto":"Aire","categoria":"Climatización","presupuesto":0,"pagado":0,"pendiente":3500.0,"metodo":"","ref":"","notas":"PEDIR PRESUPUESTO"},{"id":"r71","fecha":"","concepto":"PLADUR","categoria":"Pladur","presupuesto":0,"pagado":0,"pendiente":15000.0,"metodo":"","ref":"","notas":"FALTA POR ENCONTRAR UN PLADURISTA"},{"id":"r72","fecha":"","concepto":"ESCALERA","categoria":"Escalera","presupuesto":0,"pagado":0,"pendiente":3500.0,"metodo":"","ref":"","notas":""}]};
+
+  var KEY = 'control-reforma-v1';
+  var CATS_BASE = ['Tanche','Mano de obra','Arquitecto','Permisos','Contenedores','Estructura','Fontanería','Electricidad',
+    'Materiales','Ventanas','Puertas','Suelos','Pladur','Escalera','Climatización','Cocina','Baño','Pintura',
+    'Aislamiento','Jardín','Herramientas','Transporte','Mobiliario','Imprevistos','Otros'];
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+
+  /* ---------- tema claro / oscuro ---------- */
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('reforma-tema', t); } catch (e) { /* sin permiso */ }
+    var b = document.getElementById('btnTheme');
+    if (b) {
+      b.textContent = t === 'dark' ? '☀️' : '🌙';
+      b.title = t === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  (function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem('reforma-tema'); } catch (e) { /* sin permiso */ }
+    setTheme(saved === 'light' ? 'light' : 'dark');
+  })();
+
+  var fmtN = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var eur  = function (n) { return fmtN.format(round2(n)) + ' €'; };
+  function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+
+  function parseNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    if (v == null) return 0;
+    var s = String(v).trim().replace(/[€\s]/g, '');
+    if (!s) return 0;
+    if (s.indexOf(',') > -1) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');
+    }
+    s = s.replace(/[^0-9.\-]/g, '');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  function uid() {
+    return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  /* ============================================================
+     ESTADO
+     ============================================================ */
+  var ui = { q: '', cat: '', estado: 'todos', sort: 'orden' };
+  var state = loadState();
+
+  // Datos antiguos: los "Pago Tanche" pasan a su propia categoría
+  function migrateCat(r) {
+    var cat = r.categoria || 'Otros';
+    if (/^\s*pago\s+tanche/i.test(r.concepto || '') && (/^\s*$/.test(cat) || cat === 'Otros' || cat === 'Mano de obra')) {
+      return 'Tanche';
+    }
+    return cat;
+  }
+
+  function normalize(d) {
+    d = d || {};    d.presupuestoObra = parseNum(d.presupuestoObra);
+    d.banco = parseNum(d.banco);
+    d.bancoFecha = d.bancoFecha || '';
+    d.notas = d.notas || '';
+    d.incluirArquitecto = !!d.incluirArquitecto;
+    d.updatedAt = d.updatedAt || '';
+    d.rows = (Array.isArray(d.rows) ? d.rows : []).map(function (r, i) {
+      return {
+        id: r.id || 'r' + (i + 1),
+        fecha: (r.fecha || '').slice(0, 10),
+        concepto: r.concepto || '',
+        categoria: migrateCat(r),
+        presupuesto: parseNum(r.presupuesto),
+        pagado: parseNum(r.pagado),
+        pendiente: parseNum(r.pendiente),
+        metodo: r.metodo || '',
+        ref: r.ref || '',
+        notas: r.notas || ''
+      };
+    });
+    return d;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.rows)) return normalize(d);
+      }
+    } catch (e) { console.warn('No se pudo leer el guardado:', e); }
+    return normalize(JSON.parse(JSON.stringify(SEED)));
+  }
+
+  function save(silent) {
+    state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      if (!silent) flashSaved();
+    } catch (e) {
+      toast('⚠ No se pudo guardar. Exporta una copia JSON.');
+      console.error(e);
+    }
+    renderBrand();
+  }
+
+  var savedTimer = null;
+  function flashSaved() {
+    var el = $('#savedAt');
+    el.innerHTML = '<i></i><span class="st">Guardado ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + '</span>';
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(function () {
+      el.innerHTML = '<i></i><span class="st">Guardado</span>';
+    }, 6000);
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ============================================================
+     CÁLCULOS
+     ============================================================ */
+  function totals(rows) {
+    var p = 0, d = 0;
+    rows = rows || state.rows;
+    for (var i = 0; i < rows.length; i++) { p += rows[i].pagado; d += rows[i].pendiente; }
+    return { pagado: round2(p), pendiente: round2(d), total: round2(p + d) };
+  }
+
+  function statusOf(r) {
+    if (r.pendiente > 0) return r.pagado > 0 ? 'parcial' : 'pendiente';
+    return 'pagado';
+  }
+
+  function isArq(r) {
+    return (r.categoria || '').trim().toLowerCase() === 'arquitecto';
+  }
+
+  function isMat(r) {
+    var c = (r.categoria || '').trim().toLowerCase();
+    return c === 'materiales' || c === 'contenedores';
+  }
+
+  function isTanche(r) {
+    return (r.categoria || '').trim().toLowerCase() === 'tanche';
+  }
+
+  function obraRows() {
+    return state.rows.filter(function (r) { return !isArq(r); });
+  }
+
+  // Partidas sueltas de obra (materiales y Tanche tienen su propia tabla)
+  function obraOnlyRows() {
+    return state.rows.filter(function (r) { return !isArq(r) && !isMat(r) && !isTanche(r); });
+  }
+
+  function materialRows() {
+    var q = ui.q.trim().toLowerCase();
+    return state.rows.filter(function (r) {
+      if (!isMat(r)) return false;
+      if (ui.estado === 'pendientes' && r.pendiente <= 0) return false;
+      if (ui.estado === 'pagados' && r.pendiente > 0) return false;
+      if (q) {
+        var hay = (r.concepto + ' ' + r.metodo + ' ' + r.ref + ' ' + r.notas).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function tancheRows() {
+    var q = ui.q.trim().toLowerCase();
+    return state.rows.filter(function (r) {
+      if (!isTanche(r)) return false;
+      if (ui.estado === 'pendientes' && r.pendiente <= 0) return false;
+      if (ui.estado === 'pagados' && r.pendiente > 0) return false;
+      if (q) {
+        var hay = (r.concepto + ' ' + r.metodo + ' ' + r.ref + ' ' + r.notas).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  // El arquitecto se controla aparte salvo que el interruptor lo sume
+  function kpiRows() {
+    return state.incluirArquitecto ? state.rows : obraRows();
+  }
+
+  function visibleRows() {
+    var q = ui.q.trim().toLowerCase();
+    var rows = obraOnlyRows().filter(function (r) {
+      if (ui.cat && r.categoria !== ui.cat) return false;
+      if (ui.estado === 'pendientes' && r.pendiente <= 0) return false;
+      if (ui.estado === 'pagados' && r.pendiente > 0) return false;
+      if (q) {
+        var hay = (r.concepto + ' ' + r.categoria + ' ' + r.metodo + ' ' + r.ref + ' ' + r.notas).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    var s = ui.sort;
+    if (s === 'fecha-desc') rows = rows.slice().sort(function (a, b) { return (b.fecha || '').localeCompare(a.fecha || ''); });
+    else if (s === 'fecha-asc') rows = rows.slice().sort(function (a, b) { return (a.fecha || '9999').localeCompare(b.fecha || '9999'); });
+    else if (s === 'pagado-desc') rows = rows.slice().sort(function (a, b) { return b.pagado - a.pagado; });
+    else if (s === 'pendiente-desc') rows = rows.slice().sort(function (a, b) { return b.pendiente - a.pendiente; });
+    else if (s === 'concepto') rows = rows.slice().sort(function (a, b) { return a.concepto.localeCompare(b.concepto, 'es'); });
+    return rows;
+  }
+
+  /* ============================================================
+     RENDER
+     ============================================================ */
+  function renderBrand() {
+    var sub = 'Reforma';
+    if (state.updatedAt) {
+      var d = new Date(state.updatedAt);
+      sub += ' · actualizado ' + d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) +
+             ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    }
+    $('#brandSub').textContent = sub;
+  }
+
+  function renderMeta() {
+    $('#bankInput').value = state.banco ? fmtN.format(state.banco) : '';
+    $('#budgetInput').value = state.presupuestoObra ? fmtN.format(state.presupuestoObra) : '';
+    $('#bankDate').value = state.bancoFecha || '';
+    $('#notas').value = state.notas || '';
+    renderBrand();
+  }
+
+  function renderKpis() {
+    var base = kpiRows();
+    var t = totals(base);
+    var banco = state.banco;
+    var disponible = round2(banco - t.pendiente);
+    var margen = round2(state.presupuestoObra - t.total);
+
+    $('#kPagado').textContent = eur(t.pagado);
+    $('#kPendiente').textContent = eur(t.pendiente);
+    $('#kDisponible').textContent = eur(disponible);
+    $('#kMargen').textContent = eur(margen);
+
+    var nPagadas = base.filter(function (r) { return r.pagado > 0; }).length;
+    var nPend = base.filter(function (r) { return r.pendiente > 0; }).length;
+    $('#hPagado').textContent = nPagadas + ' partidas' + (state.incluirArquitecto ? '' : ' · sin arquitecto');
+    $('#hPendiente').textContent = nPend + (nPend === 1 ? ' partida por cerrar' : ' partidas por cerrar');
+
+    $('#cardDisponible').className = 'card ' + (disponible < 0 ? 'bad' : 'ok');
+    $('#hDisponible').textContent = disponible < 0
+      ? 'Te faltan ' + eur(-disponible) + ' para lo pendiente'
+      : eur(banco) + ' − ' + eur(t.pendiente);
+
+    var presu = state.presupuestoObra;
+    var pct = presu > 0 ? (t.total / presu) * 100 : 0;
+
+    var wPag = presu > 0 ? (t.pagado / presu) * 100 : 0;
+    var wPend = presu > 0 ? (t.pendiente / presu) * 100 : 0;
+    if (wPag + wPend > 100) { var k = 100 / (wPag + wPend); wPag *= k; wPend *= k; }
+    $('#bsPag').style.width = wPag.toFixed(1) + '%';
+    $('#bsPend').style.width = wPend.toFixed(1) + '%';
+    $('#bsFree').style.width = Math.max(0, 100 - wPag - wPend).toFixed(1) + '%';
+    $('#bsPag').title = 'Pagado ' + eur(t.pagado);
+    $('#bsPend').title = 'Pendiente ' + eur(t.pendiente);
+    $('#bsFree').title = 'Libre ' + eur(Math.max(0, margen));
+    $('#progTxt').textContent = pct.toFixed(1).replace('.', ',') + ' % del presupuesto' +
+      (margen < 0 ? ' · excedido en ' + eur(-margen) : '');
+
+    $('#hMargen').textContent = 'Coste previsto ' + eur(t.total);
+    $('#cardMargen').className = 'card ' + (margen < 0 ? 'bad' : (pct > 90 ? 'warn' : 'ok'));
+
+    var pctBanco = banco > 0 ? (t.pendiente / banco) * 100 : 0;
+    $('#cardPendiente').className = 'card ' + (t.pendiente <= 0 ? '' : pctBanco > 100 ? 'bad' : 'pend');
+  }
+
+  function rowHtml(r) {
+    var st = statusOf(r);
+    return '<tr data-id="' + r.id + '" class="row-' + st + '">' +
+      '<td class="c-fecha" data-label="Fecha"><input type="date" data-field="fecha" value="' + esc(r.fecha) + '" aria-label="Fecha"></td>' +
+      '<td class="c-concepto"><input type="text" data-field="concepto" value="' + esc(r.concepto) + '" placeholder="Concepto" aria-label="Concepto"></td>' +
+      '<td class="c-cat" data-label="Categoría"><input type="text" list="catlist" data-field="categoria" value="' + esc(r.categoria) + '" aria-label="Categoría"></td>' +
+      '<td class="num c-pres' + (r.presupuesto ? ' on' : '') + '" data-label="Presupuesto"><input type="text" inputmode="decimal" data-field="presupuesto" value="' + (r.presupuesto ? fmtN.format(r.presupuesto) : '') + '" placeholder="—" aria-label="Presupuesto"></td>' +
+      '<td class="num c-pag' + (r.pagado ? ' on' : '') + '" data-label="Pagado"><input type="text" inputmode="decimal" data-field="pagado" value="' + (r.pagado ? fmtN.format(r.pagado) : '') + '" placeholder="—" aria-label="Pagado"></td>' +
+      '<td class="num c-pend' + (r.pendiente ? ' on' : '') + '" data-label="Pendiente"><input type="text" inputmode="decimal" data-field="pendiente" value="' + (r.pendiente ? fmtN.format(r.pendiente) : '') + '" placeholder="—" aria-label="Pendiente"></td>' +
+      '<td class="c-metodo" data-label="Método"><input type="text" list="metolist" data-field="metodo" value="' + esc(r.metodo) + '" placeholder="—" aria-label="Método de pago"></td>' +
+      '<td class="c-ref" data-label="Ref."><input type="text" data-field="ref" value="' + esc(r.ref) + '" placeholder="—" aria-label="Factura o referencia"></td>' +
+      '<td class="c-notas" data-label="Notas"><input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—" aria-label="Notas"></td>' +
+      '<td class="c-estado">' + chipHtml(st) + '</td>' +
+      '<td class="c-del"><button class="del" data-del="' + r.id + '" title="Eliminar partida" aria-label="Eliminar">×</button></td>' +
+      '</tr>';
+  }
+
+  function archRowHtml(r) {
+    return '<tr data-id="' + r.id + '">' +
+      '<td class="c-fecha" data-label="Fecha"><input type="date" data-field="fecha" value="' + esc(r.fecha) + '" aria-label="Fecha"></td>' +
+      '<td class="c-concepto"><input type="text" data-field="concepto" value="' + esc(r.concepto) + '" placeholder="Concepto" aria-label="Concepto"></td>' +
+      '<td class="num c-pag' + (r.pagado ? ' on' : '') + '" data-label="Pagado"><input type="text" inputmode="decimal" data-field="pagado" value="' + (r.pagado ? fmtN.format(r.pagado) : '') + '" placeholder="—" aria-label="Pagado"></td>' +
+      '<td class="num c-pend' + (r.pendiente ? ' on' : '') + '" data-label="Pendiente"><input type="text" inputmode="decimal" data-field="pendiente" value="' + (r.pendiente ? fmtN.format(r.pendiente) : '') + '" placeholder="—" aria-label="Pendiente"></td>' +
+      '<td class="c-notas" data-label="Notas"><input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—" aria-label="Notas"></td>' +
+      '<td class="c-del"><button class="del" data-del="' + r.id + '" title="Eliminar pago" aria-label="Eliminar">×</button></td>' +
+      '</tr>';
+  }
+
+  function chipHtml(st) {
+    var txt = st === 'pagado' ? 'Pagado' : st === 'parcial' ? 'En curso' : 'Pendiente';
+    return '<span class="chip ' + st + '">' + txt + '</span>';
+  }
+
+  /* ============================================================
+     LISTADO MÓVIL (se ve como lista; se edita con el botón ✎)
+     ============================================================ */
+  var editing = {};
+
+  function fmtFecha(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+  }
+
+  function miField(label, input, full) {
+    return '<label' + (full ? ' class="full"' : '') + '><span>' + label + '</span>' + input + '</label>';
+  }
+
+  function miMoney(r, f) {
+    return '<input type="text" inputmode="decimal" data-field="' + f + '" value="' +
+      (r[f] ? fmtN.format(r[f]) : '') + '" placeholder="—">';
+  }
+
+  function miRead(r) {
+    var st = statusOf(r);
+    var meta = [];
+    if (r.fecha) meta.push(fmtFecha(r.fecha));
+    if (!isArq(r) && r.categoria) meta.push(r.categoria);
+    if (r.metodo) meta.push(r.metodo);
+    return '<article class="mi mi-' + st + '" data-id="' + r.id + '">' +
+      '<button class="mi-edit" data-edit="' + r.id + '" title="Editar" aria-label="Editar">✎</button>' +
+      '<div class="mi-title" data-edit="' + r.id + '">' +
+        (r.concepto ? esc(r.concepto) : '<span class="mi-untitled">Sin concepto</span>') + '</div>' +
+      (meta.length ? '<div class="mi-meta">' +
+        meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="mi-amounts">' +
+        (r.pagado > 0 || !r.pendiente
+          ? '<span class="paid">Pagado <b>' + (r.pagado ? eur(r.pagado) : '—') + '</b></span>' : '') +
+        (r.pendiente > 0 ? '<span class="pend">Pendiente <b>' + eur(r.pendiente) + '</b></span>' : '') +
+      '</div>' +
+      (r.notas ? '<div class="mi-note">' + esc(r.notas) + '</div>' : '') +
+      '</article>';
+  }
+
+  function miEdit(r, mode) {
+    var fields = miField('Concepto',
+      '<input type="text" data-field="concepto" value="' + esc(r.concepto) + '" placeholder="Concepto">', true);
+    if (mode === 'arq') {
+      fields += miField('Fecha', '<input type="date" data-field="fecha" value="' + esc(r.fecha) + '">');
+      fields += miField('Pagado', miMoney(r, 'pagado'));
+      fields += miField('Pendiente', miMoney(r, 'pendiente'), true);
+      fields += miField('Notas', '<input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—">', true);
+    } else if (mode === 'tanche') {
+      fields += miField('Fecha', '<input type="date" data-field="fecha" value="' + esc(r.fecha) + '">');
+      fields += miField('Pagado', miMoney(r, 'pagado'));
+      fields += miField('Pendiente', miMoney(r, 'pendiente'));
+      fields += miField('Método', '<input type="text" list="metolist" data-field="metodo" value="' + esc(r.metodo) + '">');
+      fields += miField('Notas', '<input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—">', true);
+    } else {
+      fields += miField('Fecha', '<input type="date" data-field="fecha" value="' + esc(r.fecha) + '">');
+      fields += miField('Categoría', '<input type="text" list="catlist" data-field="categoria" value="' + esc(r.categoria) + '">');
+      fields += miField('Presupuesto', miMoney(r, 'presupuesto'));
+      fields += miField('Pagado', miMoney(r, 'pagado'));
+      fields += miField('Pendiente', miMoney(r, 'pendiente'));
+      fields += miField('Método', '<input type="text" list="metolist" data-field="metodo" value="' + esc(r.metodo) + '">');
+      fields += miField('Ref.', '<input type="text" data-field="ref" value="' + esc(r.ref) + '">', true);
+      fields += miField('Notas', '<input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—">', true);
+    }
+    return '<article class="mi mi-editing" data-id="' + r.id + '">' +
+      '<div class="mi-form">' + fields + '</div>' +
+      '<div class="mi-actions">' +
+        '<button class="btn ghost" data-del="' + r.id + '">Eliminar</button>' +
+        '<button class="btn primary" data-save="' + r.id + '">Listo</button>' +
+      '</div></article>';
+  }
+
+  function mobileList(rows, mode) {
+    if (!rows.length) {
+      var msg = mode === 'arq' ? 'Sin pagos del arquitecto.'
+        : mode === 'tanche' ? 'No hay pagos al Tanche que coincidan.'
+        : mode === 'mat' ? 'No hay materiales que coincidan.'
+        : 'No hay partidas que coincidan con el filtro.';
+      return '<div class="mi-empty">' + msg + '</div>';
+    }
+    return rows.map(function (r) { return editing[r.id] ? miEdit(r, mode) : miRead(r); }).join('');
+  }
+
+  /* ============================================================
+     MATERIALES
+     ============================================================ */
+  function matRowHtml(r) {
+    return '<tr data-id="' + r.id + '">' +
+      '<td class="c-fecha"><input type="date" data-field="fecha" value="' + esc(r.fecha) + '" aria-label="Fecha"></td>' +
+      '<td class="c-concepto"><input type="text" data-field="concepto" value="' + esc(r.concepto) + '" placeholder="Concepto" aria-label="Concepto"></td>' +
+      '<td class="c-cat"><input type="text" list="catlist" data-field="categoria" value="' + esc(r.categoria) + '" aria-label="Categoría"></td>' +
+      '<td class="num c-pag' + (r.pagado ? ' on' : '') + '"><input type="text" inputmode="decimal" data-field="pagado" value="' + (r.pagado ? fmtN.format(r.pagado) : '') + '" placeholder="—" aria-label="Pagado"></td>' +
+      '<td class="num c-pend' + (r.pendiente ? ' on' : '') + '"><input type="text" inputmode="decimal" data-field="pendiente" value="' + (r.pendiente ? fmtN.format(r.pendiente) : '') + '" placeholder="—" aria-label="Pendiente"></td>' +
+      '<td class="c-metodo"><input type="text" list="metolist" data-field="metodo" value="' + esc(r.metodo) + '" placeholder="—" aria-label="Método"></td>' +
+      '<td class="c-notas"><input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—" aria-label="Notas"></td>' +
+      '<td class="c-del"><button class="del" data-del="' + r.id + '" title="Eliminar" aria-label="Eliminar">×</button></td>' +
+      '</tr>';
+  }
+
+  function renderMatTotals() {
+    var rows = materialRows();
+    var t = totals(rows);
+    var all = state.rows.filter(isMat);
+    var ta = totals(all);
+    $('#matFoot').innerHTML = '<tr><td colspan="2">' + rows.length + ' de ' + all.length + ' compras</td>' +
+      '<td></td>' +
+      '<td class="num c-pag">' + eur(t.pagado) + '</td>' +
+      '<td class="num c-pend">' + eur(t.pendiente) + '</td>' +
+      '<td colspan="3"></td></tr>';
+    $('#matSub').innerHTML = all.length + (all.length === 1 ? ' compra' : ' compras') + ' · ' +
+      '<span class="t-pag">' + eur(ta.pagado) + '</span> pagado' +
+      (ta.pendiente ? ' · <span class="t-pend">' + eur(ta.pendiente) + '</span> pendiente' : '');
+  }
+
+  function renderMat() {
+    var rows = materialRows();
+    $('#matBody').innerHTML = rows.length
+      ? rows.map(matRowHtml).join('')
+      : '<tr><td colspan="8"><div class="empty">No hay materiales que coincidan.</div></td></tr>';
+    renderMatTotals();
+    $('#mMatList').innerHTML = mobileList(rows, 'mat');
+  }
+
+  /* ============================================================
+     PAGOS AL TANCHE
+     ============================================================ */
+  function tancheRowHtml(r) {
+    return '<tr data-id="' + r.id + '">' +
+      '<td class="c-fecha"><input type="date" data-field="fecha" value="' + esc(r.fecha) + '" aria-label="Fecha"></td>' +
+      '<td class="c-concepto"><input type="text" data-field="concepto" value="' + esc(r.concepto) + '" placeholder="Concepto" aria-label="Concepto"></td>' +
+      '<td class="num c-pag' + (r.pagado ? ' on' : '') + '"><input type="text" inputmode="decimal" data-field="pagado" value="' + (r.pagado ? fmtN.format(r.pagado) : '') + '" placeholder="—" aria-label="Pagado"></td>' +
+      '<td class="num c-pend' + (r.pendiente ? ' on' : '') + '"><input type="text" inputmode="decimal" data-field="pendiente" value="' + (r.pendiente ? fmtN.format(r.pendiente) : '') + '" placeholder="—" aria-label="Pendiente"></td>' +
+      '<td class="c-metodo"><input type="text" list="metolist" data-field="metodo" value="' + esc(r.metodo) + '" placeholder="—" aria-label="Método"></td>' +
+      '<td class="c-notas"><input type="text" data-field="notas" value="' + esc(r.notas) + '" placeholder="—" aria-label="Notas"></td>' +
+      '<td class="c-del"><button class="del" data-del="' + r.id + '" title="Eliminar" aria-label="Eliminar">×</button></td>' +
+      '</tr>';
+  }
+
+  function renderTancheTotals() {
+    var rows = tancheRows();
+    var t = totals(rows);
+    var all = state.rows.filter(isTanche);
+    var ta = totals(all);
+    $('#tancheFoot').innerHTML = '<tr><td colspan="2">' + rows.length + ' de ' + all.length + ' pagos</td>' +
+      '<td class="num c-pag">' + eur(t.pagado) + '</td>' +
+      '<td class="num c-pend">' + eur(t.pendiente) + '</td>' +
+      '<td colspan="3"></td></tr>';
+    $('#tancheSub').innerHTML = all.length + (all.length === 1 ? ' pago' : ' pagos') + ' · ' +
+      '<span class="t-pag">' + eur(ta.pagado) + '</span> pagado' +
+      (ta.pendiente ? ' · <span class="t-pend">' + eur(ta.pendiente) + '</span> pendiente' : '');
+  }
+
+  function renderTanche() {
+    var rows = tancheRows();
+    $('#tancheBody').innerHTML = rows.length
+      ? rows.map(tancheRowHtml).join('')
+      : '<tr><td colspan="7"><div class="empty">Sin pagos al Tanche todavía.</div></td></tr>';
+    renderTancheTotals();
+    $('#mTancheList').innerHTML = mobileList(rows, 'tanche');
+  }
+
+  function footHtml(rows) {
+    var t = totals(rows);
+    return '<tr>' +
+      '<td colspan="3">' + rows.length + ' de ' + obraOnlyRows().length + ' partidas</td>' +
+      '<td class="num"></td>' +
+      '<td class="num c-pag">' + eur(t.pagado) + '</td>' +
+      '<td class="num c-pend">' + eur(t.pendiente) + '</td>' +
+      '<td colspan="5"></td></tr>';
+  }
+
+  function countText(rows) {
+    var t = totals(rows);
+    return rows.length + ' de ' + obraOnlyRows().length + ' partidas · ' +
+      '<span class="t-pag">' + eur(t.pagado) + '</span> pagado · ' +
+      '<span class="t-pend">' + eur(t.pendiente) + '</span> pendiente';
+  }
+
+  function renderTable() {
+    var rows = visibleRows();
+    var body = $('#rowsBody');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="11"><div class="empty">No hay partidas que coincidan con el filtro.</div></td></tr>';
+    } else {
+      body.innerHTML = rows.map(rowHtml).join('');
+    }
+    $('#rowsFoot').innerHTML = footHtml(rows);
+    $('#countLabel').innerHTML = countText(rows);
+    $('#mList').innerHTML = mobileList(rows, 'obra');
+  }
+
+  function renderCategories() {
+    var map = {};
+    obraRows().forEach(function (r) {
+      var k = r.categoria || 'Otros';
+      if (!map[k]) map[k] = { pagado: 0, pendiente: 0 };
+      map[k].pagado += r.pagado;
+      map[k].pendiente += r.pendiente;
+    });
+    var list = Object.keys(map).map(function (k) {
+      return { cat: k, pagado: round2(map[k].pagado), pendiente: round2(map[k].pendiente) };
+    }).sort(function (a, b) { return (b.pagado + b.pendiente) - (a.pagado + a.pendiente); });
+
+    var max = list.reduce(function (m, x) { return Math.max(m, x.pagado + x.pendiente); }, 0) || 1;
+
+    $('#catBody').innerHTML = list.map(function (x) {
+      var tot = x.pagado + x.pendiente;
+      var wp = tot ? (x.pagado / tot) * 100 : 0;
+      return '<tr class="cat-row' + (ui.cat === x.cat ? ' active' : '') + '" data-cat="' + esc(x.cat) + '">' +
+        '<td class="cat-name">' + esc(x.cat) + '</td>' +
+        '<td class="num">' + (x.pagado ? eur(x.pagado) : '—') + '</td>' +
+        '<td class="num">' + (x.pendiente ? eur(x.pendiente) : '—') + '</td>' +
+        '<td class="num c-total">' + eur(tot) + '</td>' +
+        '<td class="c-reparto"><div class="stack" title="' + wp.toFixed(0) + '% pagado"><span class="paid" style="width:' + wp + '%"></span><span class="pend" style="flex:1"></span></div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + (tot / max * 100).toFixed(0) + '% del mayor</div></td>' +
+        '</tr>';
+    }).join('');
+
+    var sel = $('#fCat');
+    var cur = ui.cat;
+    var opts = ['<option value="">Todas las categorías</option>'].concat(list.map(function (x) {
+      return '<option value="' + esc(x.cat) + '">' + esc(x.cat) + '</option>';
+    }));
+    sel.innerHTML = opts.join('');
+    sel.value = cur;
+
+    var cats = CATS_BASE.filter(function (c) { return c !== 'Arquitecto'; });
+    list.forEach(function (x) {
+      if (x.cat !== 'Arquitecto' && cats.indexOf(x.cat) === -1) cats.push(x.cat);
+    });
+    $('#catlist').innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('');
+  }
+
+  function renderMonths() {
+    var map = {};
+    kpiRows().forEach(function (r) {
+      if (!r.fecha || r.pagado <= 0) return;
+      var k = r.fecha.slice(0, 7);
+      map[k] = (map[k] || 0) + r.pagado;
+    });
+    var keys = Object.keys(map).sort();
+    var chart = $('#monthChart');
+    if (!keys.length) {
+      chart.innerHTML = '<div class="empty" style="width:100%">Aún no hay pagos con fecha.</div>';
+      return;
+    }
+    var max = Math.max.apply(null, keys.map(function (k) { return map[k]; })) || 1;
+    chart.innerHTML = keys.map(function (k) {
+      var v = map[k];
+      var h = Math.max(2, (v / max) * 100);
+      var parts = k.split('-');
+      var d = new Date(+parts[0], +parts[1] - 1, 1);
+      var lbl = d.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }).replace('.', '');
+      return '<div class="col" title="' + lbl + ': ' + eur(v) + '">' +
+        '<div class="val">' + Math.round(v).toLocaleString('es-ES') + ' €</div>' +
+        '<div class="track"><div class="bar" style="height:' + h + '%"></div></div>' +
+        '<div class="lbl">' + lbl + '</div></div>';
+    }).join('');
+    $('#monthSub').textContent = 'Total pagado con fecha: ' + eur(totals(kpiRows()).pagado) +
+      (state.incluirArquitecto ? '' : ' (sin arquitecto)');
+  }
+
+  function renderArchTotals() {
+    var rows = state.rows.filter(isArq);
+    var t = totals(rows);
+    $('#arqFoot').innerHTML = '<tr><td colspan="2">Total arquitecto</td>' +
+      '<td class="num c-pag">' + eur(t.pagado) + '</td>' +
+      '<td class="num c-pend">' + eur(t.pendiente) + '</td>' +
+      '<td colspan="2"></td></tr>';
+    $('#arqSub').textContent = rows.length + (rows.length === 1 ? ' pago registrado' : ' pagos registrados') +
+      ' · ' + eur(t.pagado) + ' pagado' + (t.pendiente ? ' · ' + eur(t.pendiente) + ' pendiente' : '') +
+      (state.incluirArquitecto ? ' · sumado a los totales' : ' · fuera de los totales');
+    $('#arqBannerAmount').textContent = eur(t.pagado);
+    $('#arqBanner').classList.toggle('hide', state.incluirArquitecto || !rows.length);
+  }
+
+  function renderArch() {
+    var rows = state.rows.filter(isArq);
+    $('#arqBody').innerHTML = rows.length
+      ? rows.map(archRowHtml).join('')
+      : '<tr><td colspan="6"><div class="empty">Sin pagos del arquitecto.</div></td></tr>';
+    $('#arqToggle').checked = state.incluirArquitecto;
+    renderArchTotals();
+    $('#mArqList').innerHTML = mobileList(rows, 'arq');
+  }
+
+  function renderAll() {
+    renderMeta();
+    renderKpis();
+    renderTable();
+    renderMat();
+    renderTanche();
+    renderCategories();
+    renderMonths();
+    renderArch();
+  }
+
+  /* ============================================================
+     EVENTOS: tabla
+     ============================================================ */
+  var body = $('#rowsBody');
+  var arqBody = $('#arqBody');
+
+  function onCellChange(e) {
+    var inp = e.target;
+    if (!inp || !inp.getAttribute || !inp.getAttribute('data-field')) return;
+    var host = inp.closest('[data-id]');
+    if (!host) return;
+    var row = state.rows.find(function (r) { return r.id === host.dataset.id; });
+    if (!row) return;
+    var f = inp.getAttribute('data-field');
+
+    if (f === 'presupuesto' || f === 'pagado' || f === 'pendiente') {
+      row[f] = round2(parseNum(inp.value));
+      inp.value = row[f] ? fmtN.format(row[f]) : '';
+      var cell = inp.closest('td');
+      if (cell) cell.classList.toggle('on', row[f] > 0);
+      if (host.tagName === 'TR') {
+        var st = statusOf(row);
+        host.className = 'row-' + st;
+        var chip = host.querySelector('.c-estado');
+        if (chip) chip.innerHTML = chipHtml(st);
+      }
+    } else if (f === 'concepto' || f === 'notas' || f === 'ref' || f === 'metodo') {
+      row[f] = inp.value.trim();
+    } else if (f === 'categoria') {
+      row.categoria = inp.value.trim() || 'Otros';
+      inp.value = row.categoria;
+    } else if (f === 'fecha') {
+      row.fecha = inp.value || '';
+    }
+    save();
+    renderKpis();
+    renderCategories();
+    renderMonths();
+    renderArchTotals();
+    renderMatTotals();
+    renderTancheTotals();
+    if (f === 'categoria') { renderTable(); renderMat(); renderTanche(); }
+    else renderTableFootOnly();
+  }
+
+  document.addEventListener('change', onCellChange);
+
+  function renderTableFootOnly() {
+    var rows = visibleRows();
+    $('#rowsFoot').innerHTML = footHtml(rows);
+    $('#countLabel').innerHTML = countText(rows);
+  }
+
+  function onDeleteClick(e) {
+    var btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-del');
+    var row = state.rows.find(function (r) { return r.id === id; });
+    if (!row) return;
+    if (!confirm('¿Eliminar «' + (row.concepto || 'partida sin nombre') + '»?\n\nPagado: ' + eur(row.pagado) +
+                 ' · Pendiente: ' + eur(row.pendiente))) return;
+    state.rows = state.rows.filter(function (r) { return r.id !== id; });
+    delete editing[id];
+    save();
+    renderAll();
+    toast('Partida eliminada');
+  }
+
+  document.addEventListener('click', function (e) {
+    var ed = e.target.closest('[data-edit]');
+    if (ed) {
+      editing[ed.getAttribute('data-edit')] = true;
+      renderTable();
+      renderMat();
+      renderTanche();
+      renderArch();
+      var host = document.querySelector('.mi[data-id="' + ed.getAttribute('data-edit') + '"]');
+      if (host) host.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    var sv = e.target.closest('[data-save]');
+    if (sv) {
+      delete editing[sv.getAttribute('data-save')];
+      renderTable();
+      renderMat();
+      renderTanche();
+      renderArch();
+      return;
+    }
+    onDeleteClick(e);
+  });
+
+  function startEdit(id) {
+    editing[id] = true;
+    renderAll();
+    var mobile = window.matchMedia('(max-width:760px)').matches;
+    var host = document.querySelector((mobile ? '.mi' : 'tr') + '[data-id="' + id + '"]');
+    if (host) host.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    var inp = host && host.querySelector('input[data-field="concepto"]');
+    if (inp) setTimeout(function () { inp.focus({ preventScroll: true }); }, 80);
+  }
+
+  /* ============================================================
+     EVENTOS: arquitecto (aparte)
+     ============================================================ */
+  $('#arqToggle').addEventListener('change', function (e) {
+    state.incluirArquitecto = e.target.checked;
+    save();
+    renderKpis();
+    renderCategories();
+    renderMonths();
+    renderArchTotals();
+    toast(state.incluirArquitecto ? 'Arquitecto sumado a los totales' : 'Arquitecto fuera de los totales');
+  });
+
+  $('#btnAddArq').addEventListener('click', function () {
+    var r = {
+      id: uid(), fecha: todayISO(), concepto: '', categoria: 'Arquitecto',
+      presupuesto: 0, pagado: 0, pendiente: 0, metodo: '', ref: '', notas: ''
+    };
+    state.rows.push(r);
+    save();
+    startEdit(r.id);
+    toast('Pago del arquitecto añadido');
+  });
+
+  /* ============================================================
+     EVENTOS: alta de partidas y filtros
+     ============================================================ */
+  function resetFilters() {
+    ui.q = '';
+    $('#q').value = '';
+    ui.estado = 'todos';
+    Array.prototype.forEach.call($('#segEstado').children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-estado') === 'todos');
+    });
+  }
+
+  function addRow() {
+    if (PANEL_BY_CAT[ui.cat]) { ui.cat = ''; $('#fCat').value = ''; }
+    var r = {
+      id: uid(), fecha: todayISO(), concepto: '', categoria: (ui.cat || 'Otros'),
+      presupuesto: 0, pagado: 0, pendiente: 0, metodo: '', ref: '', notas: ''
+    };
+    state.rows.push(r);
+    resetFilters();
+    save();
+    startEdit(r.id);
+    toast('Nueva partida añadida');
+  }
+  $('#btnAdd').addEventListener('click', addRow);
+
+  function addMatRow() {
+    var r = {
+      id: uid(), fecha: todayISO(), concepto: '', categoria: 'Materiales',
+      presupuesto: 0, pagado: 0, pendiente: 0, metodo: '', ref: '', notas: ''
+    };
+    state.rows.push(r);
+    resetFilters();
+    save();
+    startEdit(r.id);
+    toast('Material añadido');
+  }
+  $('#btnAddMat').addEventListener('click', addMatRow);
+
+  function addTancheRow() {
+    var n = state.rows.filter(isTanche).length + 1;
+    var r = {
+      id: uid(), fecha: todayISO(), concepto: 'Pago Tanche ' + n, categoria: 'Tanche',
+      presupuesto: 0, pagado: 0, pendiente: 0, metodo: '', ref: '', notas: ''
+    };
+    state.rows.push(r);
+    resetFilters();
+    save();
+    startEdit(r.id);
+    toast('Pago al Tanche añadido');
+  }
+  $('#btnAddTanche').addEventListener('click', addTancheRow);
+
+  function setEstado(v) {
+    ui.estado = v;
+    Array.prototype.forEach.call($('#segEstado').children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-estado') === v);
+    });
+    renderTable();
+    renderMat();
+    renderTanche();
+  }
+  $('#segEstado').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    setEstado(b.getAttribute('data-estado'));
+  });
+
+  var qTimer = null;
+  $('#q').addEventListener('input', function (e) {
+    clearTimeout(qTimer);
+    var v = e.target.value;
+    qTimer = setTimeout(function () { ui.q = v; renderTable(); renderMat(); renderTanche(); }, 120);
+  });
+
+  var PANEL_BY_CAT = { 'Materiales': '#matPanel', 'Contenedores': '#matPanel', 'Tanche': '#tanchePanel', 'Arquitecto': '#arqPanel' };
+  function goToCatPanel(cat) {
+    var sel = PANEL_BY_CAT[cat];
+    if (!sel) return false;
+    $(sel).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(cat === 'Arquitecto' ? 'El arquitecto se controla aparte (al final)'
+      : cat === 'Tanche' ? 'Los pagos al Tanche tienen su propia tabla'
+      : 'Materiales y contenedores están en su tabla');
+    return true;
+  }
+
+  $('#fCat').addEventListener('change', function (e) {
+    var v = e.target.value;
+    if (goToCatPanel(v)) {
+      e.target.value = '';
+      ui.cat = '';
+      renderTable();
+      renderCategories();
+      return;
+    }
+    ui.cat = v;
+    renderTable();
+    renderCategories();
+  });
+
+  $('#sort').addEventListener('change', function (e) {
+    ui.sort = e.target.value;
+    renderTable();
+  });
+
+  $('#btnClear').addEventListener('click', function () {
+    ui = { q: '', cat: '', estado: 'todos', sort: 'orden' };
+    $('#q').value = '';
+    $('#sort').value = 'orden';
+    Array.prototype.forEach.call($('#segEstado').children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-estado') === 'todos');
+    });
+    renderTable();
+    renderMat();
+    renderTanche();
+    renderCategories();
+  });
+
+  $('#catBody').addEventListener('click', function (e) {
+    var tr = e.target.closest('[data-cat]');
+    if (!tr) return;
+    var cat = tr.getAttribute('data-cat');
+    if (goToCatPanel(cat)) return;
+    ui.cat = (ui.cat === cat) ? '' : cat;
+    $('#fCat').value = ui.cat;
+    renderTable();
+    renderCategories();
+  });
+
+  /* ============================================================
+     EVENTOS: banco, presupuesto, notas
+     ============================================================ */
+  var bank = $('#bankInput');
+  bank.addEventListener('input', function () {
+    state.banco = round2(parseNum(bank.value));
+    if (!state.bancoFecha) { state.bancoFecha = todayISO(); $('#bankDate').value = state.bancoFecha; }
+    save();
+    renderKpis();
+  });
+  bank.addEventListener('focus', function () { bank.select(); });
+  bank.addEventListener('blur', function () {
+    state.banco = round2(parseNum(bank.value));
+    bank.value = state.banco ? fmtN.format(state.banco) : '';
+    save(true);
+    renderKpis();
+  });
+
+  $('#bankDate').addEventListener('change', function (e) {
+    state.bancoFecha = e.target.value;
+    save(true);
+    renderBrand();
+  });
+
+  var budget = $('#budgetInput');
+  budget.addEventListener('input', function () {
+    state.presupuestoObra = round2(parseNum(budget.value));
+    save(true);
+    renderKpis();
+  });
+  budget.addEventListener('focus', function () { budget.select(); });
+  budget.addEventListener('blur', function () {
+    state.presupuestoObra = round2(parseNum(budget.value));
+    budget.value = state.presupuestoObra ? fmtN.format(state.presupuestoObra) : '';
+    save(true);
+    renderKpis();
+  });
+
+  var notasTimer = null;
+  $('#notas').addEventListener('input', function (e) {
+    state.notas = e.target.value;
+    clearTimeout(notasTimer);
+    notasTimer = setTimeout(function () { save(); }, 500);
+  });
+
+  /* ============================================================
+     EXPORTAR / IMPORTAR
+     ============================================================ */
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+
+  $('#btnExport').addEventListener('click', function () {
+    download('control-reforma-' + stamp() + '.json', JSON.stringify(state, null, 2));
+    toast('Copia JSON descargada');
+  });
+
+  $('#btnCsv').addEventListener('click', function () {
+    var head = ['Fecha', 'Concepto', 'Categoría', 'Presupuesto', 'Pagado', 'Pendiente', 'Método', 'Factura/Referencia', 'Notas'];
+    var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var lines = [head.map(q).join(';')];
+    state.rows.forEach(function (r) {
+      lines.push([r.fecha, r.concepto, r.categoria,
+        r.presupuesto ? fmtN.format(r.presupuesto) : '',
+        r.pagado ? fmtN.format(r.pagado) : '',
+        r.pendiente ? fmtN.format(r.pendiente) : '',
+        r.metodo, r.ref, r.notas].map(q).join(';'));
+    });
+    download('gastos-reforma-' + stamp() + '.csv', '\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+    toast('CSV exportado');
+  });
+
+  $('#btnImport').addEventListener('click', function () { $('#fileInput').click(); });
+  $('#fileInput').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var d = JSON.parse(reader.result);
+        if (!d || !Array.isArray(d.rows)) throw new Error('Formato no válido');
+        if (!confirm('Se reemplazarán los datos actuales por los del archivo.\n¿Continuar?')) return;
+        state = normalize(d);
+        save();
+        renderAll();
+        toast('Copia cargada (' + state.rows.length + ' partidas)');
+      } catch (err) {
+        alert('No se pudo leer el archivo:\n' + err.message);
+      }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  $('#btnPrint').addEventListener('click', function () { window.print(); });
+
+  $('#btnTheme').addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  $('#btnReset').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (!confirm('Se borrarán todos los cambios y se volverán a cargar los datos del Excel original.\n\n¿Seguro?')) return;
+    state = normalize(JSON.parse(JSON.stringify(SEED)));
+    save();
+    renderAll();
+    toast('Datos originales restaurados');
+  });
+
+  /* ============================================================
+     ARRANQUE
+     ============================================================ */
+  if (!state.bancoFecha) { state.bancoFecha = todayISO(); state.updatedAt = state.updatedAt || new Date().toISOString(); }
+  renderAll();
+})();
+</script>
+</body>
+</html>
